@@ -2,7 +2,7 @@
   description = "Declarative Cloudflare DNS management tool";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
   };
 
   outputs =
@@ -21,32 +21,32 @@
           system:
           f {
             inherit system;
-            pkgs = import nixpkgs {
-              inherit system;
-              config.allowUnfree = true;
-            };
+            pkgs = import nixpkgs { inherit system; };
           }
         );
-
-      pythonEnv =
-        pkgs:
-        pkgs.python3.withPackages (ps: [
-          ps.jsonschema
-          ps.dnspython
-          ps.pytest
-        ]);
     in
     {
+      packages = forEachSupportedSystem (
+        { pkgs, ... }:
+        rec {
+          nix-cf-dns-apply = pkgs.callPackage ./package.nix { };
+          default = nix-cf-dns-apply;
+        }
+      );
+
       devShells = forEachSupportedSystem (
         { pkgs, system }:
         {
           default = pkgs.mkShellNoCC {
             packages = [
-              (pythonEnv pkgs)
+              (pkgs.python3.withPackages (ps: [
+                ps.jsonschema
+                ps.dnspython
+                ps.pytest
+              ]))
             ];
           };
         }
       );
-
     };
 }
