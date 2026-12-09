@@ -26,11 +26,22 @@
         );
     in
     {
+      nixosModules.default = import ./nix/module.nix;
+
       packages = forEachSupportedSystem (
         { pkgs, ... }:
         rec {
-          nix-cf-dns-apply = pkgs.callPackage ./package.nix { };
+          nix-cf-dns-apply = pkgs.callPackage ./nix/package.nix { };
           default = nix-cf-dns-apply;
+        }
+      );
+
+      checks = forEachSupportedSystem (
+        { pkgs, ... }:
+        {
+          module =
+            assert import ./tests/module.nix { inherit lib; };
+            pkgs.runCommand "nix-cf-dns-module-test" { } "touch $out";
         }
       );
 

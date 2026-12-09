@@ -12,14 +12,14 @@ let
 in
 stdenvNoCC.mkDerivation {
   name = "nix-cf-dns-apply";
-  src = ./src;
+  src = ../src;
   nativeBuildInputs = [ makeWrapper ];
   doCheck = true;
   checkPhase = ''
     runHook preCheck
     mkdir -p test-root/src test-root/tests
     cp -r "$src/." test-root/src/
-    cp -r ${./tests}/. test-root/tests/
+    cp -r ${../tests}/. test-root/tests/
     ${runtimePython}/bin/python -m unittest discover -s test-root/tests -v
     runHook postCheck
   '';
