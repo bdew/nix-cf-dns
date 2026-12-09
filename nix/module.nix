@@ -27,9 +27,13 @@ let
 
   zoneType = types.submodule {
     options = {
-      id = mkOption { type = types.str; };
+      id = mkOption {
+        type = types.nullOr types.str;
+        default = null;
+      };
       key = mkOption {
-        type = types.str;
+        type = types.nullOr types.str;
+        default = null;
         description = "Cloudflare API token reference, either file:<path> or env:<variable>.";
       };
       ignore_types = mkOption {
@@ -67,5 +71,6 @@ in
     type = types.attrsOf zoneType;
     default = { };
     description = "Cloudflare DNS zones and their desired records.";
+    apply = lib.mapAttrs (_: zone: lib.filterAttrs (_: value: value != null) zone);
   };
 }

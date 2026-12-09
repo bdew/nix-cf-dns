@@ -36,11 +36,14 @@
         }
       );
 
+      lib.combine-dns-zones = import ./nix/combine.nix;
+
       checks = forEachSupportedSystem (
         { pkgs, ... }:
         {
           module =
             assert import ./tests/module.nix { inherit lib; };
+            assert import ./tests/combine.nix { inherit pkgs; };
             pkgs.runCommand "nix-cf-dns-module-test" { } "touch $out";
         }
       );

@@ -51,8 +51,14 @@ assert actual == {
     ];
   };
 };
-assert fails [ { dns."example.com" = { key = "env:TOKEN"; }; } ];
-assert fails [ { dns."example.com" = { id = "zone-id"; }; } ];
+assert (evaluate [ { dns."example.com" = { key = "env:TOKEN"; }; } ])."example.com" == {
+  key = "env:TOKEN";
+  ignore_types = [ ];
+  ignore_types_root = [ ];
+  ignore_names = [ ];
+  records = [ ];
+};
+assert (evaluate [ { dns."example.com" = { id = "zone-id"; }; } ])."example.com".id == "zone-id";
 assert fails [ { dns."example.com" = zone // { records = [ (removeAttrs record [ "value" ]) ]; }; } ];
 assert fails [ { dns."example.com" = zone // { records = [ (removeAttrs record [ "name" ]) ]; }; } ];
 assert fails [ { dns."example.com" = zone // { records = [ (record // { root = true; }) ]; }; } ];
