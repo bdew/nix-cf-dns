@@ -346,6 +346,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("file", type=Path, help="zones JSON file")
     parser.add_argument("--apply", action="store_true", help="apply the displayed changes")
+    parser.add_argument("--all", action="store_true", help="also show unchanged and ignored records")
     args = parser.parse_args()
 
     try:
@@ -368,15 +369,21 @@ def main():
             changes = plan(zone, settings, desired, client.list_records())
             plans.append((zone, client, changes))
 
-        all_changes = [change for _, _, changes in plans for change in changes]
+        def shown(changes):
+            return [c for c in changes if args.all or c.status not in ("keep", "ignored")]
+
+        all_changes = [change for _, _, changes in plans for change in shown(changes)]
         widths = (
             max((len((c.desired or c.current)["name"]) for c in all_changes), default=0),
             max((len((c.desired or c.current)["type"]) for c in all_changes), default=0),
             max((len(display_value(c.desired or c.current, c.status == "ignored")) for c in all_changes), default=0),
         )
         for zone, client, changes in plans:
+            visible = shown(changes)
+            if not visible and not args.all:
+                continue
             print(f"\n{zone}:")
-            for change in sorted(changes, key=sort_key):
+            for change in sorted(visible, key=sort_key):
                 display(change, widths=widths)
 
         if args.apply:

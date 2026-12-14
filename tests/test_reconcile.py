@@ -254,7 +254,7 @@ class APITests(unittest.TestCase):
             stdout = io.StringIO()
             with (mock.patch.dict(os.environ, {"TOKEN": "token"}),
                   mock.patch.object(dns, "Cloudflare", side_effect=[empty, unchanged, changed]),
-                  mock.patch.object(sys, "argv", ["dns", str(config_path), "--apply"]),
+                  mock.patch.object(sys, "argv", ["dns", str(config_path), "--apply", "--all"]),
                   contextlib.redirect_stdout(stdout)):
                 self.assertEqual(dns.main(), 0)
         output = stdout.getvalue()
@@ -266,6 +266,27 @@ class APITests(unittest.TestCase):
         empty.apply.assert_not_called()
         unchanged.apply.assert_not_called()
         self.assertEqual(changed.apply.call_args.args[0].status, "add")
+
+    def test_default_output_hides_unchanged_and_ignored(self):
+        config = {
+            "quiet.test": {"id": "quiet", "key": "env:TOKEN", "ignore_names": ["hidden"],
+                           "records": [{"name": "kept", "type": "A", "value": "192.0.2.1"}]},
+        }
+        client = mock.Mock()
+        client.list_records.return_value = [
+            existing("kept", "kept.quiet.test", "A", "192.0.2.1"),
+            existing("hidden", "hidden.quiet.test", "A", "192.0.2.3"),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            config_path = Path(directory) / "zones.json"
+            config_path.write_text(json.dumps(config))
+            stdout = io.StringIO()
+            with (mock.patch.dict(os.environ, {"TOKEN": "token"}),
+                  mock.patch.object(dns, "Cloudflare", return_value=client),
+                  mock.patch.object(sys, "argv", ["dns", str(config_path)]),
+                  contextlib.redirect_stdout(stdout)):
+                self.assertEqual(dns.main(), 0)
+        self.assertEqual(stdout.getvalue().strip(), "")
 
     def test_ignored_rows_are_gray_aligned_and_never_applied(self):
         config = {
@@ -288,7 +309,7 @@ class APITests(unittest.TestCase):
             stdout = io.StringIO()
             with (mock.patch.dict(os.environ, {"TOKEN": "token"}, clear=True),
                   mock.patch.object(dns, "Cloudflare", side_effect=[first_client, second_client]),
-                  mock.patch.object(sys, "argv", ["dns", str(config_path), "--apply"]),
+                  mock.patch.object(sys, "argv", ["dns", str(config_path), "--apply", "--all"]),
                   mock.patch.object(stdout, "isatty", return_value=True),
                   contextlib.redirect_stdout(stdout)):
                 self.assertEqual(dns.main(), 0)
