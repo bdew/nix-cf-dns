@@ -37,6 +37,7 @@
       );
 
       lib.combine-dns-zones = import ./nix/combine.nix;
+      lib.make-apply = import ./nix/make-apply.nix;
 
       checks = forEachSupportedSystem (
         { pkgs, ... }:
