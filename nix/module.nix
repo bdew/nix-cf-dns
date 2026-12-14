@@ -58,6 +58,15 @@ in
         to. Not used by nix-cf-dns itself.
       '';
     };
+    generateCanonicalRecords = mkOption {
+      type = types.bool;
+      default = false;
+      description = ''
+        Add A and AAAA records for `canonicalName`, based on the addresses in
+        `networking.interfaces.*.ipv4.addresses` and
+        `networking.interfaces.*.ipv6.addresses`.
+      '';
+    };
     zones = mkOption {
       type = types.attrsOf zoneType;
       default = { };
@@ -77,4 +86,18 @@ in
       );
     };
   };
+
+  config.dns.records = lib.mkIf config.dns.generateCanonicalRecords (
+    let
+      name =
+        if config.dns.canonicalName == null then
+          throw "dns.generateCanonicalRecords requires dns.canonicalName to be set."
+        else
+          config.dns.canonicalName;
+      interfaces = lib.attrValues (config.networking.interfaces or { });
+      addresses = family: lib.concatMap (i: map (a: a.address) i.${family}.addresses) interfaces;
+      mk = type: value: { inherit name type value; };
+    in
+    builtins.seq name (map (mk "A") (addresses "ipv4") ++ map (mk "AAAA") (addresses "ipv6"))
+  );
 }

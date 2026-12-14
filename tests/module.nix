@@ -19,10 +19,25 @@ let
     { dns.zones."example.com" = zone; }
     { dns.records = [ record (record // { name = "proxied.example.com"; proxied = true; ttl = null; }) ]; }
   ];
+  interfaces = {
+    options.networking.interfaces = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; };
+  };
+  generated = evaluate [
+    interfaces
+    {
+      networking.interfaces.eth0 = {
+        ipv4.addresses = [ { address = "192.0.2.1"; prefixLength = 24; } ];
+        ipv6.addresses = [ { address = "2001:db8::1"; prefixLength = 64; } ];
+      };
+      dns.canonicalName = "host.example.com";
+      dns.generateCanonicalRecords = true;
+    }
+  ];
 in
-assert evaluate [ ] == { canonicalName = null; zones = { }; records = [ ]; };
+assert evaluate [ ] == { generateCanonicalRecords = false; canonicalName = null; zones = { }; records = [ ]; };
 assert (evaluate [ { dns.canonicalName = "host.example.com"; } ]).canonicalName == "host.example.com";
 assert actual == {
+  generateCanonicalRecords = false;
   canonicalName = null;
   zones."example.com" = zone // {
     ignore_types = [ ];
@@ -40,4 +55,9 @@ assert fails [ { dns.records = [ (removeAttrs record [ "name" ]) ]; } ];
 assert fails [ { dns.records = [ (record // { proxied = true; ttl = 120; }) ]; } ];
 assert fails [ { dns.records = [ (record // { ttl = "120"; }) ]; } ];
 assert fails [ { dns.records = [ (record // { unknown = true; }) ]; } ];
+assert generated.records == [
+  { name = "host.example.com"; type = "A"; value = "192.0.2.1"; }
+  { name = "host.example.com"; type = "AAAA"; value = "2001:db8::1"; }
+];
+assert fails [ { dns.generateCanonicalRecords = true; } ];
 true
