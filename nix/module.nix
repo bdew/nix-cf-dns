@@ -1,16 +1,12 @@
-{ lib, ... }:
+{ lib, config, ... }:
 let
   inherit (lib) mkOption types;
 
   recordType = types.submodule {
     options = {
-      root = mkOption {
-        type = types.nullOr types.bool;
-        default = null;
-      };
       name = mkOption {
-        type = types.nullOr types.str;
-        default = null;
+        type = types.str;
+        description = "Fully qualified DNS name; must belong to a configured zone.";
       };
       type = mkOption { type = types.str; };
       value = mkOption { type = types.str; };
@@ -48,29 +44,37 @@ let
         type = types.listOf types.str;
         default = [ ];
       };
-      records = mkOption {
-        type = types.listOf recordType;
-        default = [ ];
-        apply = map (
-          record:
-          if (record.root != null) == (record.name != null) then
-            throw "A DNS record must specify exactly one of root or name."
-          else if record.root != null && !record.root then
-            throw "A DNS record's root must be true when specified."
-          else if record.proxied == true && record.ttl != null then
-            throw "A proxied DNS record cannot specify a TTL."
-          else
-            lib.filterAttrs (_: value: value != null) record
-        );
-      };
     };
   };
 in
 {
-  options.dns = mkOption {
-    type = types.attrsOf zoneType;
-    default = { };
-    description = "Cloudflare DNS zones and their desired records.";
-    apply = lib.mapAttrs (_: zone: lib.filterAttrs (_: value: value != null) zone);
+  options.dns = {
+    canonicalName = mkOption {
+      type = types.nullOr types.str;
+      default = config.networking.fqdn or null;
+      defaultText = lib.literalExpression "config.networking.fqdn";
+      description = ''
+        Canonical name of this server, for CNAME records of services to point
+        to. Not used by nix-cf-dns itself.
+      '';
+    };
+    zones = mkOption {
+      type = types.attrsOf zoneType;
+      default = { };
+      description = "Cloudflare DNS zones, keyed by zone name.";
+      apply = lib.mapAttrs (_: zone: lib.filterAttrs (_: value: value != null) zone);
+    };
+    records = mkOption {
+      type = types.listOf recordType;
+      default = [ ];
+      description = "Desired DNS records from all zones, with fully qualified names.";
+      apply = map (
+        record:
+        if record.proxied == true && record.ttl != null then
+          throw "A proxied DNS record cannot specify a TTL."
+        else
+          lib.filterAttrs (_: value: value != null) record
+      );
+    };
   };
 }
