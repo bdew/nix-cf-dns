@@ -8,15 +8,23 @@ let
         type = types.str;
         description = "Fully qualified DNS name; must belong to a configured zone.";
       };
-      type = mkOption { type = types.str; };
-      value = mkOption { type = types.str; };
+      type = mkOption {
+        type = types.str;
+        description = "DNS record type, e.g. A, AAAA, CNAME, MX or TXT.";
+      };
+      value = mkOption {
+        type = types.str;
+        description = "Record value; MX, SRV, CAA and URI use zone-file RDATA syntax.";
+      };
       ttl = mkOption {
         type = types.nullOr types.int;
         default = null;
+        description = "TTL in seconds; unset means 3600. Must not be set for proxied records.";
       };
       proxied = mkOption {
         type = types.nullOr types.bool;
         default = null;
+        description = "Whether the record is proxied through Cloudflare; unset means false.";
       };
     };
   };
@@ -26,6 +34,7 @@ let
       id = mkOption {
         type = types.nullOr types.str;
         default = null;
+        description = "Cloudflare zone ID.";
       };
       key = mkOption {
         type = types.nullOr types.str;
@@ -35,14 +44,17 @@ let
       ignore_types = mkOption {
         type = types.listOf types.str;
         default = [ ];
+        description = "Record types left untouched everywhere in the zone.";
       };
       ignore_types_root = mkOption {
         type = types.listOf types.str;
         default = [ ];
+        description = "Record types left untouched at the zone apex only.";
       };
       ignore_names = mkOption {
         type = types.listOf types.str;
         default = [ ];
+        description = "Names (relative, fully qualified, or @ for the apex; glob wildcards allowed) whose records of every type are left untouched.";
       };
     };
   };
